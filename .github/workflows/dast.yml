@@ -32,16 +32,17 @@ jobs:
       - name: Run OWASP ZAP Full Scan
         continue-on-error: true
         run: |
+          mkdir -p $GITHUB_WORKSPACE/zap-report
           docker run --rm \
-            -v $(pwd):/zap/wrk \
+            -v $GITHUB_WORKSPACE/zap-report:/zap/wrk \
             -t zaproxy/zap-stable \
             zap-full-scan.py \
             -t http://localhost:3001 \
-            -r zap-report.html || true
+            -r /zap/wrk/zap-report.html || true
 
       - name: Upload ZAP report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: zap-report
-          path: zap-report.html
+          path: zap-report/zap-report.html
