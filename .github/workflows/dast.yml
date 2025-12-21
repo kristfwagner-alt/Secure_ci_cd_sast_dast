@@ -32,13 +32,18 @@ jobs:
       - name: Run OWASP ZAP Full Scan
         continue-on-error: true
         run: |
-          mkdir -p $GITHUB_WORKSPACE/zap-report
-          docker run --rm \
-            -v $GITHUB_WORKSPACE/zap-report:/zap/wrk \
-            -t zaproxy/zap-stable \
+          # Run ZAP container and generate report
+          docker run --name zapscan -t zaproxy/zap-stable \
             zap-full-scan.py \
             -t http://localhost:3001 \
             -r /zap/wrk/zap-report.html || true
+
+          # Copy report from container to host
+          mkdir -p $GITHUB_WORKSPACE/zap-report
+          docker cp zapscan:/zap/wrk/zap-report.html $GITHUB_WORKSPACE/zap-report/zap-report.html
+
+          # Remove the container
+          docker rm zapscan
 
       - name: Upload ZAP report
         if: always()
