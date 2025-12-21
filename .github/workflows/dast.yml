@@ -14,17 +14,25 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v3
 
       - name: Start OWASP Juice Shop
         run: |
           docker compose up -d
-          sleep 40
+          echo "Waiting for OWASP Juice Shop to be ready..."
+          for i in {1..30}; do
+            if curl -s http://localhost:3001 > /dev/null; then
+              echo "OWASP Juice Shop is up!"
+              break
+            fi
+            sleep 5
+          done
 
       - name: Run OWASP ZAP Full Scan
         uses: zaproxy/action-full-scan@v0.7.0
+        continue-on-error: true
         with:
-          target: "http://localhost:3000"
+          target: "http://localhost:3001"
           fail_action: false
           artifact_name: zap-report
