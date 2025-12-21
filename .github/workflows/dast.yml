@@ -20,7 +20,7 @@ jobs:
       - name: Start OWASP Juice Shop
         run: |
           docker compose up -d
-          echo "Waiting for OWASP Juice Shop to be ready..."
+          echo "Waiting for OWASP Juice Shop..."
           for i in {1..30}; do
             if curl -s http://localhost:3001 > /dev/null; then
               echo "OWASP Juice Shop is up!"
@@ -30,9 +30,18 @@ jobs:
           done
 
       - name: Run OWASP ZAP Full Scan
-        uses: zaproxy/action-full-scan@v0.7.0
         continue-on-error: true
+        run: |
+          docker run --rm \
+            -v $(pwd):/zap/wrk \
+            -t zaproxy/zap-stable \
+            zap-full-scan.py \
+            -t http://localhost:3001 \
+            -r zap-report.html || true
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v3
         with:
-          target: "http://localhost:3001"
-          fail_action: false
-          artifact_name: zap-report
+          name: zap-report
+          path: zap-report.html
